@@ -160,6 +160,7 @@ const DICT = {
   '贊助<b>不會</b>在遊戲裡得到任何好處，對戰對所有人都一樣公平。': 'Tipping gives you <b>nothing</b> in the game; matches are equally fair for everyone.',
   '付款在外部的贊助平台完成，本站不會經手或保存你的付款資料。': 'Payment happens on an outside tipping platform; this site never handles or stores your payment details.',
   '前往贊助頁': 'Go to the tip page', '先不用': 'Not now',
+  '快捷表情': 'Quick reactions', '🔇 不看對手表情': '🔇 Hide opponent reactions', '🔈 顯示對手表情': '🔈 Show opponent reactions',
   '（款項只給開發者個人，與任何候選人、政黨無關，不是政治獻金；遊戲內沒有任何好處）': ' (goes to the developer only; not related to any candidate or party and not a political donation; no in-game benefit)',
   '本作為政治諷刺娛樂，非任何候選人、政黨或競選團隊製作，內容不代表當事人言行。角色為原創 Q 版人偶，美術由 AI 生成。':
     'Political satire for entertainment. Not made by or affiliated with any candidate, party or campaign; nothing here represents what any real person said or did. The mascots are original cartoon characters, and the artwork is AI-generated.',

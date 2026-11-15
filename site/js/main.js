@@ -18,6 +18,7 @@ import { unlock, sfx, isMuted, setMuted, setRemoteVolume, music, isMusicOn, setM
 import { fetchStatus, getPid, wsUrl, getTurnstileToken } from './online.js';
 import { checkName, cleanName, NAME_MAX } from './names.js';
 import { pickChatter, TONE_TAG } from './chatter.js';
+import { EMOTES, EMOTE_IDS, EMOTE_COOLDOWN_MS, EMOTE_MAX_PER_GAME, AI_EMOTE_REPLY } from './emotes.js';
 import { t, tr, EN, nameEN, setLang, applyStatic, rulesHTML_EN, privacyHTML_EN } from './i18n.js';
 
 const $ = (sel) => document.querySelector(sel);
@@ -136,6 +137,8 @@ async function init() {
     b.addEventListener('click', () => ({ rules: () => openRules(), privacy: openPrivacy, report: openReport, daily: openDaily, album: openAlbum, tutorial: openTutorial, sponsor: () => openSponsor() }[b.dataset.open] || openPrivacy)());
   }
   $('#mute').addEventListener('click', toggleMute);
+  initEmotes();
+  initTaps();
   $('#menu').addEventListener('click', openMenu);
   $('#end-btn').addEventListener('click', () => { if (isMyTurn()) endMyTurn(); });
   $('#ult-btn').addEventListener('click', openUlt);
@@ -201,6 +204,7 @@ function setupBattle(side) {
   $('#me-plat').className = `platform me-plat ${me}`;
   crowd.reset({ me, opp });
   crowd.start();
+  resetEmotes();
 }
 
 // 第一次玩先看規則；回傳有沒有跳出規則（then：關掉規則後要做的事）
@@ -536,6 +540,119 @@ const likes = () => (Math.random() < 0.3 ? Math.floor(Math.random() * 900) + 100
 function threadsPost(text) {
   return `<div class="threads"><span class="avatar"></span><div class="body"><span class="handle">${t('脆友')}</span><span class="msg">${text}</span>
     <span class="meta">♡ ${likes()}　💬 ${Math.floor(Math.random() * 30)}</span></div></div>`;
+}
+
+// ── 快捷表情（對戰中點 💬 選一句；線上會送給對手，對電腦時電腦偶爾回一句）──────
+let emoteLast = 0, emoteCount = 0, emoteMuted = false, aiEmoteTimer = 0;
+try { emoteMuted = localStorage.getItem('bg_emote_mute') === '1'; } catch { /* 忽略 */ }
+const emoteText = (id) => { const e = EMOTES.find((x) => x.id === id); return e ? (EN ? e.en : e.zh) : ''; };
+function initEmotes() {
+  const btn = $('#emote-btn'), panel = $('#emote-panel');
+  const close = () => { panel.classList.add('hidden'); btn.setAttribute('aria-expanded', 'false'); };
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const open = panel.classList.contains('hidden');
+    if (open) renderEmotePanel();
+    panel.classList.toggle('hidden', !open);
+    btn.setAttribute('aria-expanded', String(open));
+  });
+  panel.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.dataset.emote) { sendEmote(b.dataset.emote); close(); }
+    else if (b.id === 'emote-mute') {
+      emoteMuted = !emoteMuted;
+      try { localStorage.setItem('bg_emote_mute', emoteMuted ? '1' : '0'); } catch { /* 忽略 */ }
+      renderEmotePanel();
+    }
+  });
+  document.addEventListener('click', (e) => { if (!panel.classList.contains('hidden') && !panel.contains(e.target)) close(); });
+}
+function renderEmotePanel() {
+  const left = Math.max(0, EMOTE_COOLDOWN_MS - (Date.now() - emoteLast));
+  const used = emoteCount >= EMOTE_MAX_PER_GAME;
+  $('#emote-panel').innerHTML = `${EMOTES.map((e) => `<button class="emote-chip ${e.tone}" data-emote="${e.id}" role="menuitem" ${left || used ? 'disabled' : ''}>
+      <span class="tag ${e.tone}">${TONE_TAG[e.tone]}</span>${esc(EN ? e.en : e.zh)}</button>`).join('')}
+    ${mode === 'online' ? `<button class="emote-mute" id="emote-mute" role="menuitemcheckbox" aria-checked="${emoteMuted}">${t(emoteMuted ? '🔈 顯示對手表情' : '🔇 不看對手表情')}</button>` : ''}`;
+  if (left && !used) setTimeout(() => { if (!$('#emote-panel').classList.contains('hidden')) renderEmotePanel(); }, left + 30);
+}
+function resetEmotes() {
+  emoteLast = 0; emoteCount = 0; clearTimeout(aiEmoteTimer);
+  $('#emote-btn').classList.toggle('hidden', gameKind === 'tutorial');
+  $('#emote-panel').classList.add('hidden');
+  for (const b of document.querySelectorAll('.emote-bubble')) b.remove();
+}
+function sendEmote(id) {
+  if (!EMOTE_IDS.has(id) || Date.now() - emoteLast < EMOTE_COOLDOWN_MS || emoteCount >= EMOTE_MAX_PER_GAME) return;
+  emoteLast = Date.now(); emoteCount += 1;
+  showEmote(me, id);
+  if (mode === 'online') send({ t: 'emote', id });
+  else if (gameKind !== 'tutorial' && Math.random() < 0.55) {
+    // 電腦偶爾回一句（純裝飾）
+    clearTimeout(aiEmoteTimer);
+    aiEmoteTimer = setTimeout(() => { if (game) showEmote(opp, AI_EMOTE_REPLY[id] || 'think'); }, 900 + Math.random() * 700);
+  }
+}
+function receiveEmote(id) {
+  if (emoteMuted) return;
+  showEmote(opp, id);
+}
+// 表情泡泡：出現在說話那一方的人偶頭上，同一方同時只留 1 個
+function showEmote(side, id) {
+  const text = emoteText(id);
+  if (!text) return;
+  const e = EMOTES.find((x) => x.id === id);
+  const key = side === me ? 'me' : 'opp';
+  const battle = $('#battle');
+  for (const b of battle.querySelectorAll(`.emote-bubble.${key}`)) b.remove();
+  const m = $(`#${key}-mascot`).getBoundingClientRect(), br = battle.getBoundingClientRect();
+  const el = document.createElement('div');
+  el.className = `emote-bubble ${key} ${side}`;
+  el.setAttribute('role', 'status');
+  el.innerHTML = `<span class="tag ${e.tone}">${TONE_TAG[e.tone]}</span>${esc(text)}`;
+  el.style.left = `${Math.max(8, Math.min(br.width - 8, m.left - br.left + m.width / 2))}px`;
+  el.style.top = `${Math.max(56, m.top - br.top + (key === 'me' ? m.height * 0.08 : 0))}px`;
+  battle.appendChild(el);
+  // 泡泡以人偶中心置中；太靠邊就往內推，不要被畫面切掉
+  const w = el.offsetWidth, cx = parseFloat(el.style.left);
+  el.style.left = `${Math.max(w / 2 + 6, Math.min(br.width - w / 2 - 6, cx))}px`;
+  sfx.pop();
+  setTimeout(() => el.classList.add('out'), 2200);
+  setTimeout(() => el.remove(), 2600);
+}
+
+// ── 點畫面的小互動（純裝飾，不影響勝負）──────────────────
+// 點自己的人偶：跳一下＋群眾冒一則加油留言；點對手人偶：對手露出得意表情；點群眾：小人跳起來冒「推」
+let tapLast = 0;
+function initTaps() {
+  const ready = () => game && !game.over && Date.now() - tapLast > 900;
+  $('#me-mascot').addEventListener('click', () => {
+    if (!ready()) return;
+    tapLast = Date.now();
+    meReact('joy'); sfx.pop(); chatter('tap');
+  });
+  $('#opp-mascot').addEventListener('click', () => {
+    if (!ready()) return;
+    tapLast = Date.now();
+    oppReact('smug', 1000); sfx.pop();
+  });
+  $('#battle').addEventListener('click', (e) => {
+    // 只處理直接點在背景或群眾上的點擊（按鈕、卡片、資訊框都不算）
+    if (!(e.target.id === 'crowd' || e.target.classList.contains('bg') || e.target.id === 'battle' || e.target.id === 'floats')) return;
+    if (!game || Date.now() - tapLast < 250) return;
+    const r = $('#crowd').getBoundingClientRect();
+    const hit = crowd.poke(e.clientX - r.left, e.clientY - r.top);
+    if (!hit) return;
+    tapLast = Date.now();
+    sfx.tick();
+    const mark = document.createElement('div');
+    mark.className = 'poke-mark';
+    mark.textContent = hit.owner === 'n' ? '?' : TONE_TAG.push;
+    mark.style.left = `${hit.x}px`; mark.style.top = `${hit.y}px`;
+    $('#floats').appendChild(mark);
+    setTimeout(() => mark.remove(), 900);
+  });
 }
 
 // 群眾推文泡泡：從群眾裡冒出來往上飄，同時最多 2 則
@@ -1480,6 +1597,8 @@ function openReport() {
 
 function goHome() {
   if (mode === 'local' && game && !game.over) recordGame('quit');
+  clearTimeout(aiEmoteTimer);
+  $('#emote-panel').classList.add('hidden');
   gen += 1;
   tut = null; hideCoach();
   gameKind = 'normal';
@@ -1787,6 +1906,7 @@ function onRoomMessage(data) {
     } else if (m.fatal) { goHome(); notice(m.msg); } else if (game) toast(m.msg);
     return;
   }
+  if (m.t === 'emote') { if (mode === 'online' && EMOTE_IDS.has(m.id)) receiveEmote(m.id); return; }
   if (m.t === 'opp') {
     if (m.status === 'left') toast(t('對手斷線了，30 秒內沒回來你就獲勝'), me, true);
     else toast(t('對手回來了'), me);

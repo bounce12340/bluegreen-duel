@@ -6,6 +6,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { CARDS, ULTS, POLICIES, VENUES } from '../site/js/cards.js';
 import { CHATTER, TONE_TAG, CHATTER_EN, TONE_TAG_EN } from '../site/js/chatter.js';
+import { EMOTES } from '../site/js/emotes.js';
 import { CARD_EN, ULT_EN, POLICY_EN, VENUE_EN } from '../site/js/i18n.js';
 import { judgeCard, CONTENT_RULES, NEWS_RULES, JEV_MODEL } from '../worker/src/jev.js';
 import { NEWS_CARDS } from '../site/js/news_cards.js';
@@ -63,6 +64,12 @@ for (const [kind, lines] of Object.entries(CHATTER_EN)) {
     comments: lines.map(([tone, text]) => `${TONE_TAG_EN[tone]} ${text}`),
   } });
 }
+
+// 快捷表情：玩家在對戰中送給對手的固定句子（雙方共用，中英文各一組）
+items.push({ id: 'emotes', card: { name: 'quick reactions players send to each other', belongs_to: 'shared（雙方共用）', kind: 'fixed player-to-player reactions (no free text)',
+  comments: EMOTES.map((e) => `${TONE_TAG[e.tone]} ${e.zh}`) } });
+items.push({ id: 'emotes_en', card: { name: 'quick reactions players send to each other (English)', belongs_to: 'shared（雙方共用）', kind: 'fixed player-to-player reactions (no free text)',
+  comments: EMOTES.map((e) => `${TONE_TAG_EN[e.tone]} ${e.en}`) } });
 
 // 競選策略與場地事件（雙方共用，中英文都查）
 for (const x of POLICIES) {

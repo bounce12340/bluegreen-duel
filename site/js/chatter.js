@@ -14,6 +14,7 @@ export const CHATTER = {
   caught: [['push', '抓到了！'], ['push', '有圖有真相'], ['push', '鄉民的眼睛是雪亮的'], ['threads', '抓包現場📸'], ['threads', '我就說吧🙄']],
   wrong: [['arrow', '認真你就輸了'], ['push', '冤枉啊'], ['threads', '認真就輸了🫠']],
   skip: [['arrow', '存錢中…'], ['threads', '先觀望 不急']],
+  tap: [['push', '加油加油'], ['push', '氣勢有出來'], ['arrow', '戳一下就有反應 XD'], ['threads', '今天狀態不錯欸✨']],
 };
 
 // 英文版：PTT 的 推／噓／→ 改用 ▲／▼／→，脆文維持 Threads 口吻
@@ -29,6 +30,7 @@ export const CHATTER_EN = {
   caught: [['push', 'caught!'], ['push', 'receipts or it didn\'t happen'], ['push', 'netizens see everything'], ['threads', 'caught in 4K 📸'], ['threads', 'told you so 🙄']],
   wrong: [['arrow', 'take it seriously and you lose'], ['push', 'falsely accused!'], ['threads', 'should\'ve let it go 🫠']],
   skip: [['arrow', 'saving up…'], ['threads', 'wait and see, no rush']],
+  tap: [['push', 'let\'s go'], ['push', 'the energy is real'], ['arrow', 'poked and it reacted XD'], ['threads', 'looking good today ✨']],
 };
 
 export function pickChatter(kind) {

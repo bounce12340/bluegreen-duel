@@ -1,7 +1,7 @@
 // 離線快取（PWA）。這個檔案由 tools/gen_sw.mjs 產生，請勿手改；改了 site/ 的檔案要重跑一次。
 // 策略：網頁、程式、樣式「先網路、失敗才用快取」（關站日、時事卡下架都以最新版為準）；
 // 圖片、音效「先快取」。/api（連線對戰）一律不快取。
-const VERSION = '94ac0c504973';
+const VERSION = '58ffea9500cc';
 const CACHE = `bgd-${VERSION}`;
 const FILES = [
   './',
@@ -120,6 +120,7 @@ const FILES = [
   './js/chatter.js',
   './js/config.js',
   './js/crowd.js',
+  './js/emotes.js',
   './js/engine.js',
   './js/fx.js',
   './js/fxplus.js',

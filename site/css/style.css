@@ -684,3 +684,31 @@ html[lang="en"] .card .nm { overflow-wrap: anywhere; }
 .sponsor-notes li { margin: 4px 0; }
 a.btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
 .sponsor-line { opacity: .8; margin-top: 4px; }
+
+/* ── 快捷表情 ───────────────────────────── */
+.emote-panel { position: absolute; z-index: 12; top: calc(48px + env(safe-area-inset-top)); right: 8px; width: min(78vw, 300px);
+  display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 8px; border-radius: 14px; background: rgba(16,20,24,.92);
+  box-shadow: 0 8px 22px rgba(0,0,0,.35); animation: fxIn .18s ease-out both; }
+.emote-chip { border: 0; border-radius: 999px; padding: 8px 10px; background: #2a3140; color: #f3eaa8; font-weight: 800; font-size: 14px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.emote-chip:active { transform: scale(.96); }
+.emote-chip:disabled { opacity: .45; }
+.emote-chip .tag, .emote-bubble .tag { margin-right: 6px; font-weight: 900; }
+.emote-chip .tag.push, .emote-bubble .tag.push { color: #fff; }
+.emote-chip .tag.boo, .emote-chip .tag.arrow, .emote-bubble .tag.boo, .emote-bubble .tag.arrow { color: #ff5d5d; }
+.emote-mute { grid-column: 1 / -1; border: 0; background: transparent; color: #c9d1dc; font-size: 13px; padding: 4px; }
+.emote-bubble { position: absolute; z-index: 10; translate: -50% -100%; background: #fff; color: var(--ink, #1b2333); font-weight: 800; font-size: 15px;
+  padding: 6px 12px; border-radius: 14px; white-space: nowrap; pointer-events: none; box-shadow: 0 4px 12px rgba(0,0,0,.25);
+  border: 3px solid #9aa3ad; animation: emoteIn .28s cubic-bezier(.2,.9,.3,1.4) both; }
+.emote-bubble.blue { border-color: #2f6fd6; }
+.emote-bubble.green { border-color: #1f9a55; }
+.emote-bubble::after { content: ''; position: absolute; left: 50%; bottom: -10px; translate: -50% 0; border: 7px solid transparent; border-top-color: inherit; }
+.emote-bubble .tag.push { color: #e0a100; }
+.emote-bubble.out { animation: emoteOut .35s ease-in both; }
+@keyframes emoteIn { from { opacity: 0; transform: translateY(10px) scale(.6); } to { opacity: 1; transform: none; } }
+@keyframes emoteOut { to { opacity: 0; transform: translateY(-14px); } }
+
+/* ── 點人偶、點群眾 ───────────────────────── */
+#me-mascot, #opp-mascot { pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.poke-mark { position: absolute; translate: -50% -100%; font-weight: 900; font-size: 15px; color: #fff; background: #e0a100; border-radius: 8px; padding: 0 6px;
+  pointer-events: none; animation: pokeUp .9s ease-out forwards; box-shadow: 0 2px 6px rgba(0,0,0,.25); }
+@keyframes pokeUp { 0% { opacity: 0; transform: translateY(6px) scale(.7); } 20% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-26px); } }

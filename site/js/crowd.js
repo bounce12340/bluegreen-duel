@@ -34,7 +34,7 @@ export function createCrowd(canvas) {
   const rnd = seeded(42);
   const figs = Array.from({ length: 100 }, (_, i) => ({
     owner: 'n', spot: i, x: 0, y: 0, ph: rnd() * Math.PI * 2,
-    skin: SKIN[i % 4], hair: HAIR[(i * 7) % 4], flash: 0,
+    skin: SKIN[i % 4], hair: HAIR[(i * 7) % 4], flash: 0, hop: 0,
   }));
   figs.forEach((f) => used.n.add(f.spot));
 
@@ -87,7 +87,8 @@ export function createCrowd(canvas) {
     const scale = Math.max(0.7, Math.min(1.25, 0.75 + (f.y / H - 0.3) * 1.6));
     const s = H * 0.024 * scale;
     const bob = Math.sin(t * 4 + f.ph) * s * 0.06;
-    const x = f.x, y = f.y + bob;
+    const jump = f.hop > 0 ? Math.sin(f.hop * Math.PI) * s * 0.9 : 0; // 被點到：跳一下
+    const x = f.x, y = f.y + bob - jump;
     const col = f.owner === 'n' ? COLORS.n : COLORS[sideColor[f.owner]];
     // 影子
     ctx.fillStyle = 'rgba(0,0,0,.15)';
@@ -128,6 +129,7 @@ export function createCrowd(canvas) {
       const p = spots[f.owner][f.spot];
       f.x += (p.x - f.x) * 0.12; f.y += (p.y - f.y) * 0.12;
       if (f.flash > 0) f.flash = Math.max(0, f.flash - 0.04);
+      if (f.hop > 0) f.hop = Math.max(0, f.hop - 0.07);
     }
     const order = [...figs].sort((a, b) => a.y - b.y);
     for (const f of order) drawFig(f, t);
@@ -149,5 +151,18 @@ export function createCrowd(canvas) {
     resize();
   }
 
-  return { reset, setCounts, start, stop, resize };
+  // 點群眾：離點擊位置最近的小人（附近幾個）跳一下；回傳被點到的那個的位置（相對畫布），沒點到就回 null
+  function poke(px, py) {
+    let best = null, bd = Infinity;
+    for (const f of figs) {
+      const d = Math.hypot(f.x - px, (f.y - H * 0.012) - py);
+      if (d < bd) { bd = d; best = f; }
+    }
+    if (!best || bd > H * 0.05) return null;
+    for (const f of figs) if (Math.hypot(f.x - best.x, f.y - best.y) < H * 0.035) f.hop = Math.max(f.hop, f === best ? 1 : 0.6);
+    best.flash = 0.8;
+    return { x: best.x, y: best.y - H * 0.05, owner: best.owner };
+  }
+
+  return { reset, setCounts, start, stop, resize, poke };
 }

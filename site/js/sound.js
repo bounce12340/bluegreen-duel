@@ -105,6 +105,7 @@ export const sfx = {
   status: () => tone(400, 0.3, { type: 'square', slide: 300, vol: 0.06 }),
   ult: () => { [392, 523, 659, 784, 1046].forEach((f, i) => tone(f, 0.22, { type: 'square', delay: i * 0.08, vol: 0.07 })); },
   tick: () => tone(1200, 0.04, { vol: 0.08 }),
+  pop: () => { tone(700, 0.06, { type: 'triangle', vol: 0.1 }); tone(1050, 0.08, { type: 'triangle', delay: 0.05, vol: 0.09 }); },
   trap: () => { tone(300, 0.15, { type: 'square', vol: 0.08 }); tone(200, 0.2, { type: 'square', delay: 0.12, vol: 0.08 }); },
   win: () => { [523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, 0.3, { type: 'triangle', delay: i * 0.12 })); },
   lose: () => { [440, 392, 349, 294].forEach((f, i) => tone(f, 0.35, { type: 'triangle', delay: i * 0.18, vol: 0.12 })); },

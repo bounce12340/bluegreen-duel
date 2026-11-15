@@ -8,6 +8,7 @@ import {
   declareCard, respond, hasStatus, RULES,
 } from '../../site/js/engine.js';
 import { checkName, cleanName } from '../../site/js/names.js';
+import { EMOTE_IDS, EMOTE_COOLDOWN_MS, EMOTE_MAX_PER_GAME } from '../../site/js/emotes.js';
 import { parseFacts, askJev, judgeNickname, nicknameDecision, NICKNAME_QVER, parseMood, judgeMood, judgeMail, REPORT_CONTEXT, botStats, judgeBot } from './jev.js';
 import { triageInbox, digestInbox, sendToOwner, formatReport } from './mail.js';
 const DIGEST_CRON = '0 13 * * *'; // 要和 wrangler.toml 的 crons 一致
@@ -691,6 +692,7 @@ export class Room extends DurableObject {
     if (!this.allow(side)) return;
     let m; try { m = JSON.parse(raw); } catch { return; }
     if (m.t === 'ping') { ws.send(JSON.stringify({ t: 'pong', now: Date.now() })); return; }
+    if (m.t === 'emote') { await this.relayEmote(side, m.id); return; }
 
     const r = await this.load();
     if (!r || r.status !== 'playing') return;
@@ -734,6 +736,19 @@ export class Room extends DurableObject {
     this.recordReaction(side, now);
     if (m.t === 'declare' && r.actStart) r.actStart[other(side)] = now; // 對手開始想要不要質疑
     await this.afterChange(turnBefore);
+  }
+
+  // 快捷表情：只轉送固定清單裡的 id 給對手（不能自由打字），每人有冷卻時間與每局上限；不存檔、不影響對局
+  async relayEmote(side, id) {
+    if (typeof id !== 'string' || !EMOTE_IDS.has(id)) return;
+    const now = Date.now();
+    this.emoteAt ||= {}; this.emoteN ||= {};
+    if (now - (this.emoteAt[side] || 0) < EMOTE_COOLDOWN_MS || (this.emoteN[side] || 0) >= EMOTE_MAX_PER_GAME) return;
+    const r = await this.load();
+    if (!r || (r.status !== 'playing' && r.status !== 'over')) return;
+    this.emoteAt[side] = now;
+    this.emoteN[side] = (this.emoteN[side] || 0) + 1;
+    this.sendTo(other(side), { t: 'emote', id, side });
   }
 
   // 雙方都選好策略：開始第一回合的計時
