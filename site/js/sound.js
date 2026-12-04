@@ -27,15 +27,42 @@ export function setMuted(v) {
   applyMusic();
 }
 
+// ── 玩家自己的音量設定：音樂、音效各自可開關、可調大小（0～1），存在這台裝置 ──
+const clamp01 = (v) => Math.max(0, Math.min(1, v));
+function readVol(key) {
+  try { const v = parseFloat(localStorage.getItem(key)); return Number.isFinite(v) ? clamp01(v) : 1; } catch { return 1; }
+}
+let musicVol = readVol('bg_music_vol'), sfxVol = readVol('bg_sfx_vol');
+let sfxOn = true;
+try { sfxOn = localStorage.getItem('bg_sfx') !== '0'; } catch { /* 忽略 */ }
+export const getMusicVolume = () => musicVol;
+export const getSfxVolume = () => sfxVol;
+export function setMusicVolume(v) {
+  musicVol = clamp01(v);
+  try { localStorage.setItem('bg_music_vol', String(musicVol)); } catch { /* 忽略 */ }
+  applyMusic();
+}
+export function setSfxVolume(v) {
+  sfxVol = clamp01(v);
+  try { localStorage.setItem('bg_sfx_vol', String(sfxVol)); } catch { /* 忽略 */ }
+}
+export const isSfxOn = () => sfxOn;
+export function setSfxOn(v) {
+  sfxOn = v;
+  try { localStorage.setItem('bg_sfx', v ? '1' : '0'); } catch { /* 忽略 */ }
+}
+// 音效實際倍率：總靜音、音效關、遙控器靜音都算 0
+const sfxGain = () => (muted || remoteMuted || !sfxOn ? 0 : sfxVol * remoteVolume);
+
 // ── 背景音樂（ElevenLabs 生成，對戰畫面循環播放）與群眾音效 ──
 let musicOn = true;
 try { musicOn = localStorage.getItem('bg_music') !== '0'; } catch { /* 忽略 */ }
 let bgm = null, musicWanted = false;
-const MUSIC_VOL = 0.28;
+const MUSIC_VOL = 0.28;   // 滑桿 100% 時的實際音量（音樂本身偏大聲，不讓它蓋過音效）
 function applyMusic() {
   if (!bgm) return;
-  bgm.volume = Math.max(0, Math.min(1, MUSIC_VOL * remoteVolume));
-  const silent = muted || remoteMuted || !musicOn || !musicWanted;
+  bgm.volume = clamp01(MUSIC_VOL * musicVol * remoteVolume);
+  const silent = muted || remoteMuted || !musicOn || musicVol <= 0 || !musicWanted;
   if (silent) bgm.pause();
   else bgm.play().catch(() => { /* 還沒有使用者互動，之後再播 */ });
 }
@@ -69,12 +96,12 @@ async function sample(name) {
   return loading[name];
 }
 function playSample(name, vol = 0.5) {
-  if (muted || remoteMuted || remoteVolume <= 0 || !ctx) return;
+  if (sfxGain() <= 0 || !ctx) return;
   sample(name).then((buf) => {
     if (!buf) return;
     const src = ctx.createBufferSource();
     const g = ctx.createGain();
-    g.gain.value = vol * remoteVolume;
+    g.gain.value = vol * sfxGain();
     src.buffer = buf;
     src.connect(g).connect(ctx.destination);
     src.start();
@@ -84,8 +111,9 @@ function playSample(name, vol = 0.5) {
 export function preloadSamples() { sample('cheer'); sample('ooh'); sample('boo'); }
 
 function tone(freq, dur, { type = 'sine', vol = 0.18, delay = 0, slide = 0 } = {}) {
-  if (muted || remoteMuted || remoteVolume <= 0 || !ctx) return;
-  vol *= remoteVolume;
+  const k = sfxGain();
+  if (k <= 0 || !ctx) return;
+  vol *= k;
   const t0 = ctx.currentTime + delay;
   const o = ctx.createOscillator();
   const g = ctx.createGain();

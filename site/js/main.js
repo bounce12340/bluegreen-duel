@@ -14,7 +14,7 @@ import { prefetchFx, versusIntro, resultTransition, withViewTransition } from '.
 import * as PG from './progress.js';
 import { drawShareCard, shareImage } from './share.js';
 import { CARDS, POLICIES, VENUES } from './cards.js';
-import { unlock, sfx, isMuted, setMuted, setRemoteVolume, music, isMusicOn, setMusicOn } from './sound.js';
+import { unlock, sfx, isMuted, setMuted, setRemoteVolume, music, isMusicOn, setMusicOn, getMusicVolume, setMusicVolume, isSfxOn, setSfxOn, getSfxVolume, setSfxVolume } from './sound.js';
 import { fetchStatus, getPid, wsUrl, getTurnstileToken } from './online.js';
 import { checkName, cleanName, NAME_MAX } from './names.js';
 import { pickChatter, TONE_TAG } from './chatter.js';
@@ -134,7 +134,7 @@ async function init() {
     if (saved && server.online && Date.now() - saved.at < 25 * 60_000) connectRoom(saved.code, saved.name);
   } catch { /* 忽略 */ }
   for (const b of document.querySelectorAll('[data-open]')) {
-    b.addEventListener('click', () => ({ rules: () => openRules(), privacy: openPrivacy, report: openReport, daily: openDaily, album: openAlbum, tutorial: openTutorial, sponsor: () => openSponsor() }[b.dataset.open] || openPrivacy)());
+    b.addEventListener('click', () => ({ rules: () => openRules(), privacy: openPrivacy, report: openReport, daily: openDaily, album: openAlbum, tutorial: openTutorial, sponsor: () => openSponsor(), sound: () => openSound() }[b.dataset.open] || openPrivacy)());
   }
   $('#mute').addEventListener('click', toggleMute);
   initEmotes();
@@ -1323,7 +1323,7 @@ function openPrivacy() {
     <p><b>回報問題</b>：你寫的回報內容會送到 TypeSafe 的 Jev 模型自動分類；勾選時另附這局的遊戲數字與瀏覽器種類（例如 Safari、iOS、是否在 LINE 裡開啟），不含 IP 或任何識別資料。回報最多保存 7 天，彙整寄給作者後刪除。</p>
     <p><b>聯絡信箱</b>：寄到聯絡信箱的信，主旨與內文會送到 TypeSafe 的 Jev 模型自動分類（例如下架要求、錯誤回報），寄件人地址不會送出；需要處理的信會轉寄給作者本人。</p>
     <p><b>支持開發者</b>：按「前往贊助頁」會在新分頁開啟外部贊助平台，付款與個人資料由該平台處理，本站不會收到或保存；贊助與否不影響遊戲。</p>
-    <p>你的瀏覽器會在你的裝置上記住：是否靜音、是否看過教學、上次用的暱稱、進行中對局的識別碼（關閉分頁即清除），以及<b>你對戰電腦時的出牌習慣統計</b>（被抓到吹牛幾次、多常質疑），讓電腦學著猜你；另外還有成就、對戰統計、卡牌圖鑑與每日挑戰紀錄。這些都只存在你的裝置上，不會上傳。</p>
+    <p>你的瀏覽器會在你的裝置上記住：是否靜音與音樂、音效的音量、是否看過教學、上次用的暱稱、進行中對局的識別碼（關閉分頁即清除），以及<b>你對戰電腦時的出牌習慣統計</b>（被抓到吹牛幾次、多常質疑），讓電腦學著猜你；另外還有成就、對戰統計、卡牌圖鑑與每日挑戰紀錄。這些都只存在你的裝置上，不會上傳。</p>
     <p><b>對戰電腦時</b>，你蓋牌宣告的當下，伺服器可能把<b>遊戲數字</b>（回合、雙方人數、宣告的卡、上述習慣統計）送到 TypeSafe 的 Jev 模型，請它判斷你像不像在吹牛。送出的資料不含暱稱、IP 或任何個人資料。</p>
     <p><b>電腦強度</b>：每局對戰電腦結束後，伺服器會把<b>最近幾局的遊戲數字</b>（勝負、人數差距、回合數、跳過與逾時次數、局長）送到 TypeSafe 的 Jev 模型，判斷要不要讓電腦放水。不含暱稱、IP 或任何個人資料；戰績統計只存在你的裝置上。</p>
     <p><b>防機器人</b>：線上對戰時，伺服器會記錄你每個動作的反應時間（毫秒），對局結束後把<b>統計數字</b>（平均、最快、變化程度、近一小時場數）送到 TypeSafe 的 Jev 模型，判斷操作像不像腳本。被判定可疑時，會要求做一次真人驗證或暫停線上對戰一段時間。送出的資料不含暱稱、IP 或玩家識別碼。IP 只以每天更換的雜湊值暫存在伺服器記憶體，用來計算近一小時的場數；可疑標記只記在隨機玩家識別碼上，最多保留 24 小時。</p>
@@ -1341,7 +1341,7 @@ function openMenu() {
       <button class="btn" id="m-priv">${t('隱私聲明')}</button>
       <button class="btn" id="m-report">${t('回報問題')}</button>
       <button class="btn" id="m-album">${t('🏆 成就與圖鑑')}</button>
-      <button class="btn" id="m-music">${t(isMusicOn() ? '🎵 背景音樂：開' : '🎵 背景音樂：關')}</button>
+      ${soundPanelHTML()}
       <button class="btn" id="m-home">${t(mode === 'online' && game && !game.over ? '離開（30 秒後判負）' : '回首頁（放棄這局）')}</button>
       <button class="btn primary" id="m-ok">${t('繼續')}</button>
     </div>
@@ -1352,8 +1352,66 @@ function openMenu() {
   $('#m-priv').onclick = openPrivacy;
   $('#m-report').onclick = openReport;
   $('#m-album').onclick = () => openAlbum(true);
-  $('#m-music').onclick = () => { setMusicOn(!isMusicOn()); openMenu(); };
+  bindSoundPanel();
   $('#m-home').onclick = goHome;
+  $('#m-ok').onclick = closeModal;
+}
+
+// ── 聲音設定：音樂、音效各自開關＋音量滑桿，另有「全部靜音」（同右上 🔊）──
+function soundPanelHTML() {
+  const row = (id, icon, label, on, vol) => `<div class="snd-row" data-snd="${id}">
+      <span class="snd-ico" aria-hidden="true">${icon}</span>
+      <label class="snd-label" for="snd-${id}">${t(label)}</label>
+      <input type="range" id="snd-${id}" min="0" max="100" step="5" value="${Math.round(vol * 100)}" ${on ? '' : 'disabled'} aria-label="${t(label)}">
+      <span class="snd-val">${on ? `${Math.round(vol * 100)}%` : ''}</span>
+      <button class="snd-toggle ${on ? 'on' : ''}" id="snd-${id}-on" aria-pressed="${on}" aria-label="${t(label)}">${t(on ? '開' : '關')}</button>
+    </div>`;
+  return `<div class="sound-panel">
+    ${row('music', '🎵', '背景音樂', isMusicOn(), getMusicVolume())}
+    ${row('sfx', '🔔', '音效', isSfxOn(), getSfxVolume())}
+    <label class="snd-all"><input type="checkbox" id="snd-mute" ${isMuted() ? 'checked' : ''}> ${t('全部靜音（同右上 🔊 按鈕）')}</label>
+  </div>`;
+}
+function bindSoundPanel() {
+  const panel = document.querySelector('.sound-panel');
+  if (!panel) return;
+  const chans = {
+    music: { isOn: isMusicOn, setOn: setMusicOn, get: getMusicVolume, set: setMusicVolume },
+    sfx: { isOn: isSfxOn, setOn: setSfxOn, get: getSfxVolume, set: setSfxVolume },
+  };
+  const refresh = (id) => {
+    const c = chans[id], on = c.isOn() && c.get() > 0;
+    const row = panel.querySelector(`[data-snd="${id}"]`);
+    const range = row.querySelector('input'), btn = row.querySelector('.snd-toggle');
+    range.disabled = !c.isOn();
+    row.querySelector('.snd-val').textContent = c.isOn() ? `${Math.round(c.get() * 100)}%` : '';
+    btn.textContent = t(on ? '開' : '關');
+    btn.classList.toggle('on', on);
+    btn.setAttribute('aria-pressed', String(on));
+  };
+  const preview = (id) => { if (id === 'sfx') sfx.pop(); };
+  for (const id of Object.keys(chans)) {
+    const c = chans[id];
+    const range = $(`#snd-${id}`);
+    range.addEventListener('input', () => { unlock(); c.set(range.value / 100); refresh(id); });
+    range.addEventListener('change', () => preview(id));
+    $(`#snd-${id}-on`).onclick = () => {
+      unlock();
+      const turnOn = !(c.isOn() && c.get() > 0);
+      c.setOn(turnOn);
+      if (turnOn && c.get() <= 0) { c.set(0.6); range.value = 60; }  // 拉到 0 後再按「開」，給一個聽得到的音量
+      refresh(id);
+      if (turnOn) preview(id);
+    };
+  }
+  $('#snd-mute').onchange = (e) => { unlock(); setMuted(e.target.checked); updateMuteIcon(); };
+}
+function openSound() {
+  openModal(`<h2>${t('🔊 聲音設定')}</h2>
+    ${soundPanelHTML()}
+    <p class="small">${t('背景音樂在對戰時播放。設定只存在這台裝置的瀏覽器。')}</p>
+    <div class="btns"><button class="btn primary" id="m-ok">${t('關閉')}</button></div>`);
+  bindSoundPanel();
   $('#m-ok').onclick = closeModal;
 }
 

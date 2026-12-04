@@ -712,3 +712,16 @@ a.btn { display: inline-flex; align-items: center; justify-content: center; text
 .poke-mark { position: absolute; translate: -50% -100%; font-weight: 900; font-size: 15px; color: #fff; background: #e0a100; border-radius: 8px; padding: 0 6px;
   pointer-events: none; animation: pokeUp .9s ease-out forwards; box-shadow: 0 2px 6px rgba(0,0,0,.25); }
 @keyframes pokeUp { 0% { opacity: 0; transform: translateY(6px) scale(.7); } 20% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-26px); } }
+
+/* ── 聲音設定（選單與首頁共用）────────────── */
+.sound-panel { width: 100%; background: #f2f5fa; border-radius: 12px; padding: 8px 10px; text-align: left; }
+.snd-row { display: grid; grid-template-columns: 22px auto 1fr 40px 44px; align-items: center; gap: 8px; min-height: 40px; }
+.snd-ico { font-size: 16px; text-align: center; }
+.snd-label { font-size: 14px; font-weight: 700; white-space: nowrap; }
+.snd-row input[type=range] { width: 100%; min-width: 0; accent-color: var(--blue, #2f6fd6); height: 28px; }
+.snd-row input[type=range]:disabled { opacity: .35; }
+.snd-val { font-size: 12px; text-align: right; font-variant-numeric: tabular-nums; opacity: .75; }
+.snd-toggle { height: 28px; border: 0; border-radius: 14px; font-size: 13px; font-weight: 700; background: #d5dbe5; color: #556; }
+.snd-toggle.on { background: var(--blue, #2f6fd6); color: #fff; }
+.snd-all { display: flex; align-items: center; gap: 6px; font-size: 13px; margin-top: 4px; padding-top: 6px; border-top: 1px dashed #d5dbe5; }
+.snd-all input { width: 18px; height: 18px; accent-color: #c0392b; }
