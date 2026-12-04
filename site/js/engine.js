@@ -530,7 +530,7 @@ export function useUlt(s, side, ultId) {
   emit(s, { type: 'ult', side, ult: u.id, name: u.name, msg: `大絕招「${u.name}」！` });
   switch (u.id) {
     case 'u_shield': {
-      addStatus(s, side, 'ultBoost', 1, side);
+      addStatus(s, side, 'ultBoost', 2, side);
       const bad = p.statuses.find((st) => ['encircle', 'question', 'deflect', 'gaffe'].includes(st.id));
       if (bad) removeStatus(p, bad.id);
       break;

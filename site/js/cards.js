@@ -101,7 +101,7 @@ export const VENUE_LENGTH = 3;
 // 大絕招：聲量爆表時擇一發動，每招每局 1 次。
 export const ULTS = {
   green: [
-    { id: 'u_shield', name: '抗中保台', text: '本回合拉票 ×2，並淨化自己 1 個負面狀態' },
+    { id: 'u_shield', name: '抗中保台', text: '本回合和下回合拉票 ×2，並淨化自己 1 個負面狀態' },
     { id: 'u_birds', name: '召喚青鳥', text: '青鳥群停留 3 回合，每回合自動拉 3 人' },
     { id: 'u_swap', name: '變換人設', text: '雙方所有狀態與召喚互換，並依回合數額外拉人（第 6 回合後）', minRound: 6 },
   ],
