@@ -542,12 +542,14 @@ export function useUlt(s, side, ultId) {
       const mine = p.statuses, theirs = opp.statuses;
       p.statuses = theirs.map((st) => ({ ...st, from: st.from === side ? oppSide : side }));
       opp.statuses = mine.map((st) => ({ ...st, from: st.from === side ? oppSide : side }));
+      [p.summons, opp.summons] = [opp.summons, p.summons]; // 召喚也一起互換
       pull(s, side, Math.floor(s.round / 2), { raw: true }); // 與始終如一對等
       break;
     }
     case 'u_report': {
       opp.statuses = opp.statuses.filter((st) => !['burst', 'sympathy', 'ultBoost', 'reflect'].includes(st.id));
       if (s.field && s.field.owner === oppSide) s.field = null;
+      opp.summons = []; // 對方的召喚（青鳥群、志工團…）一併解散
       pull(s, side, Math.floor(s.round / 2), { raw: true });
       break;
     }

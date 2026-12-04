@@ -73,10 +73,10 @@ const HAND_EN = {
 export const ULT_EN = {
   u_shield: { name: 'Resist China, Protect Taiwan', text: 'Double voter gains this turn, and clear 1 of your negative statuses' },
   u_birds: { name: 'Summon the Bluebirds', text: 'A bluebird flock stays for 3 turns, winning 3 voters each turn' },
-  u_swap: { name: 'Persona Shift', text: 'Swap all statuses between both sides, and win extra voters based on the round (from round 6)' },
+  u_swap: { name: 'Persona Shift', text: 'Swap all statuses and summons between both sides, and win extra voters based on the round (from round 6)' },
   u_reflect: { name: 'Grand Deflection', text: 'Your opponent\'s next attack bounces back at them' },
   u_team: { name: 'Summon the City Team', text: 'The city team stays for 3 turns, winning 3 voters each turn' },
-  u_report: { name: 'Steady as Ever', text: 'Clear all your opponent\'s buffs, and win extra voters based on the round (from round 6)' },
+  u_report: { name: 'Steady as Ever', text: 'Clear all your opponent\'s buffs and summons, and win extra voters based on the round (from round 6)' },
 };
 const STATUS_EN = {
   encircle: 'Surrounded', question: 'Grilled', deflect: 'Dizzy', gaffe: 'Gaffe', exposed: 'Exposed',

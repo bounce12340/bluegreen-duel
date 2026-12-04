@@ -20,7 +20,7 @@ Two original chibi mascots — Little Wayne / 萬安號 (blue camp) and Little P
 - **A computer opponent that learns you.** It makes expected-value decisions, remembers how often you bluff and challenge, and asks the Jev decision model whether this particular declaration looks like a bluff.
 - **Online play.** Random matchmaking (with a 30-second countdown that falls back to the computer) and 5-character private rooms. The server is authoritative: hidden cards and RNG state never reach the opponent's browser.
 - **Netizen voice.** All flavour text is written as anonymous PTT-style comments (推／噓／→) or Threads-style posts — never as words of a real person.
-- **Campaign strategies, venue events and combos.** Each player picks 1 of 3 campaign strategies at the start (8 generic play styles, revealed once both have chosen). City-wide venue events (a typhoon day off, a New Year's Eve concert, MRT delays…) hit both sides in rounds 3, 6 and 9. A magic card followed by a card of the same series (📱 online, 👟 grassroots, 📑 staff) is a combo. Balance-checked: every strategy wins 49–52% when picked at random.
+- **Campaign strategies, venue events and combos.** Each player picks 1 of 3 campaign strategies at the start (8 generic play styles, revealed once both have chosen). City-wide venue events (a typhoon day off, a New Year's Eve concert, MRT delays…) hit both sides in rounds 3, 6 and 9. A magic card followed by a card of the same series (📱 online, 👟 grassroots, 📑 staff) is a combo. Balance-checked: when strategies are picked at random, each wins about 47–56% (latest 3,000-game run).
 - **Card-game feel.** Drag cards onto the field to play them; new cards flip in from the deck; type-coloured frames and foil epics; field, status, summon and trap effects stay visible on the board; turn banners, hit-stop, phone vibration, a win/lose finale, and background music and crowd sounds made with ElevenLabs.
 - **Tutorial, daily challenge, achievements.** A guided first game; a daily challenge where everyone plays the same deal; 16 achievements and a card collection (stored only on the player's device); a shareable 1080×1350 result card; and an attract mode that plays computer-vs-computer games when the game sits idle inside the Taipei Encore TV frame.
 - **Installable, works offline.** Add it to a phone's home screen (Android install prompt, or Safari → Share → Add to Home Screen) and it opens full-screen; games against the computer keep working without a connection. A generated service worker (`tools/gen_sw.mjs`, checked in CI) caches the site; pages and code are network-first so closure dates and topical-card expiry always come from the latest version.
@@ -77,7 +77,7 @@ Browser ──► Cloudflare Pages (site/) ──► Pages Function /api/* ─�
 
 ## Quality gates (run on every push to `main`)
 
-1. **Balance simulation** — 1,000 computer-vs-computer games including all topical cards; the deploy stops if either side wins outside 40–60%. (Latest 3,000-game run: blue 50.7% / green 49.3%, first player 50.5%.)
+1. **Balance simulation** — 1,000 computer-vs-computer games including all topical cards; the deploy stops if either side wins outside 40–60%. (Latest 3,000-game run, 12/4: blue 49.3% / green 50.7%, first player 51.9%.)
 2. **Topical-card check** — dates, sources, expiry by 2026-11-27, and blue/green pairs with identical cost and effect.
 3. **Jev content check** — see the table above; the English card text and crowd comments are checked with the same rules.
 4. Deploy the Worker, write secrets, deploy Pages.
@@ -148,7 +148,7 @@ Noncommercial use only. © 2026 Josh Tsai
 - **會學習的電腦對手**：期望值決策、記住你吹牛與質疑的習慣，並請 Jev 判斷這次像不像吹牛。
 - **線上對戰**：隨機配對（30 秒沒配到改跟電腦）與 5 碼朋友房；伺服器權威，蓋牌與亂數不會外傳。
 - **鄉民口吻**：卡牌台詞都是匿名 PTT 推文或脆文，不是任何真人說的話。
-- **競選策略、場地事件、連擊**：開局從 3 張競選策略選 1 張（8 種通用打法，雙方選好後公開）；第 3、6、9 回合翻全場事件（颱風假、跨年晚會、捷運延誤…），雙方同時受影響；魔法卡接同系列主牌（📱網路、👟基層、📑幕僚）就是連擊。平衡模擬：隨機選策略時每張勝率 49–52%。
+- **競選策略、場地事件、連擊**：開局從 3 張競選策略選 1 張（8 種通用打法，雙方選好後公開）；第 3、6、9 回合翻全場事件（颱風假、跨年晚會、捷運延誤…），雙方同時受影響；魔法卡接同系列主牌（📱網路、👟基層、📑幕僚）就是連擊。平衡模擬：隨機選策略時每張勝率約 47–56%（12/4 最新 3,000 場）。
 - **卡牌手感**：拖曳出牌、抽牌翻面、類型色框與史詩閃卡、場地／狀態／召喚／陷阱效果留在場上、回合橫幅、打擊停頓、手機震動、勝負演出，以及 ElevenLabs 生成的背景音樂與群眾音效。
 - **教學、每日挑戰、成就**：互動教學；每天大家同一副牌的每日挑戰；16 個成就與卡牌圖鑑（只存在玩家裝置）；可分享的 1080×1350 戰績圖卡；嵌在台北安可電視台閒置時自動播電腦對電腦的展示對局。
 - **可安裝到手機桌面、離線可玩**：Android 會跳安裝提示，iPhone 用 Safari「分享 → 加入主畫面」；從桌面開啟是全螢幕，沒網路也能跟電腦對戰。離線快取由 `tools/gen_sw.mjs` 產生（部署前自動檢查），網頁與程式一律先抓最新版，關站日與時事卡下架不受快取影響。
@@ -156,6 +156,7 @@ Noncommercial use only. © 2026 Josh Tsai
 - **快捷表情與點畫面互動**：對戰中按 💬 可選 6 句固定表情（推！、噓～、你在吹牛吧？、好牌！、讓我想想…、GG），泡泡出現在自己人偶頭上；線上會送給對手，對電腦時電腦偶爾回一句。不能自由打字，所以不需審核；伺服器只轉送 `site/js/emotes.js` 裡的 id，每人冷卻 2.5 秒、每局最多 30 則，也可以關掉對手表情。點自己人偶會跳並冒加油留言，點對手人偶會露出得意表情，點群眾小人會跳起來。全部是裝飾，不影響勝負。`tools/emote_test.py` 測試。
 - **出牌結果條**：卡牌放大展示時，下方直接列出這張牌的結果（誰 +／− 幾人、聲量變化、中了什麼狀態、連擊、召喚），綠色是對你有利、紅色是不利；已經寫在結果條上的效果不再另外跳文字提示，換回合時也會收掉殘留的提示，畫面同時只有一個重點。`tools/cast_test.py` 測試。
 - **桌機版彈窗不用捲動**：橫向畫面時，手牌詳情改成左邊卡圖、右邊「打出／蓋牌宣告」按鈕；蓋牌宣告清單排成三欄，16 張候選一次看完。`tools/modal_fit_test.py` 在 1280×720、1366×657、1440×789、1536×730、1920×969 與手機直式檢查彈窗不需捲動。
+- **大絕招的召喚可以被反制（12/4）**：「始終如一」除了清除對方增益，也會解散對方的召喚（青鳥群、志工團…）；「變換人設」除了互換狀態，也會互換雙方的召喚。原本召喚類大絕招沒有任何反制手段，電腦藍方還會誤用「始終如一」去對付青鳥卻清不掉。改版後 3,000 場電腦對打：藍 49.3%、綠 50.7%。
 - **聲音設定**：首頁「🔊 聲音設定」或對戰選單 ☰ 裡，背景音樂和音效各有開關與音量滑桿（0–100%），另有「全部靜音」（同右上 🔊）。設定存在玩家自己的瀏覽器。`tools/sound_test.py` 測試。
 - **進階特效（用到才載入）**：稀有、史詩卡是會跟著手指或手機傾斜反光的全像閃卡；勝利、抽到史詩卡、發動絕招時噴彩帶（canvas-confetti）；下雨卡與颱風場地真的下雨，跨年場地放煙火（tsParticles）；「變換人設／始終如一」兩個大絕招有全螢幕 Lottie 動畫（`tools/make_lottie.py` 產生）；拉 9 人以上的大招讓背景出現震波（PixiJS + pixi-filters）；開局「藍 VS 綠」和結算有 WebGL 轉場（gl-transitions）；回首頁用 View Transitions 淡入淡出。函式庫打包在 `site/vendor/`（`tools/vendor/build.sh`），因為 CSP 只允許自家程式；第一次用到才載入。手機開了「減少動態效果」或省流量就全部略過。`tools/fxplus_test.py` 在正式 CSP 下逐一檢查。
 - **時事卡**：依近期選戰新聞製作的限時卡，一律藍綠成對或共用，每張附資料來源、上架日與自動下架日（11/27 前全部下架）。

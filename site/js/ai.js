@@ -54,7 +54,7 @@ function chooseUlt(s, side) {
   const myBad = me.statuses.filter((st) => ['encircle', 'question', 'deflect', 'gaffe'].includes(st.id)).length;
   const oppBad = opp.statuses.filter((st) => ['encircle', 'question', 'deflect', 'gaffe'].includes(st.id)).length;
   if (ids.includes('u_report') && oppBuffs) return 'u_report';
-  if (ids.includes('u_swap') && myBad > oppBad) return 'u_swap';
+  if (ids.includes('u_swap') && (myBad > oppBad || opp.summons.length > me.summons.length)) return 'u_swap';
   if (ids.includes('u_birds') && s.round <= 9) return 'u_birds';
   if (ids.includes('u_team') && s.round <= 9) return 'u_team';
   const hasBigAttack = me.hand.some((c) => c.fx.pull >= 5);
