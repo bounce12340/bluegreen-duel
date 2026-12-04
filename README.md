@@ -77,7 +77,7 @@ Browser ──► Cloudflare Pages (site/) ──► Pages Function /api/* ─�
 
 ## Quality gates (run on every push to `main`)
 
-1. **Balance simulation** — 1,000 computer-vs-computer games including all topical cards; the deploy stops if either side wins outside 40–60%. (Latest 3,000-game run, 12/5: blue 48.7% / green 51.3%, first player 51.9%. The fuller `tools/fairness.mjs` check — 30,000 games on the live card pool — gives blue 48.8% / green 51.2%.)
+1. **Balance simulation** — 1,000 computer-vs-computer games including all topical cards; the deploy stops if either side wins outside 40–60%. (Latest 3,000-game run, 12/5: blue 48.5% / green 51.5%, first player 52.8%. The fuller `tools/fairness.mjs` check — 30,000 games on the live card pool — gives blue 48.7% / green 51.2%.)
 2. **Topical-card check** — dates, sources, expiry by 2026-11-27, and blue/green pairs with identical cost and effect.
 3. **Jev content check** — see the table above; the English card text and crowd comments are checked with the same rules.
 4. Deploy the Worker, write secrets, deploy Pages.
@@ -159,6 +159,9 @@ Noncommercial use only. © 2026 Josh Tsai
 - **大絕招的召喚可以被反制（12/4）**：「始終如一」除了清除對方增益，也會解散對方的召喚（青鳥群、志工團…）；「變換人設」除了互換狀態，也會互換雙方的召喚。原本召喚類大絕招沒有任何反制手段，電腦藍方還會誤用「始終如一」去對付青鳥卻清不掉。
 - **抗中保台加強（12/5）**：拉票 ×2 從「本回合」改成「本回合和下回合」。公平性檢測發現，固定用這招的綠方勝率比固定用「大反射」的藍方低 8 個百分點，新手玩家選綠也明顯吃虧；加強後差距縮到 1.5 個百分點。
 - **公平性檢測**：`node tools/fairness.mjs [規模倍數]` 一次跑完：陣營卡逐張對稱比對（效果不同的那一對另做鏡像實驗）、整體勝率、先後手、10 段不同亂數、大絕招逐招互比、模擬真人玩家（不同強度、不同大絕招選法）選藍與選綠、競選策略在兩陣營的效果、各場地事件、落後翻盤機率，每個數字附 95% 信賴區間。12/5 規模 3（約 41 萬局）29 項全部通過。
+- **電腦抓吹牛不再「必抓」（12/5）**：`tools/bluff_ev.mjs` 量出原本把小牌吹成最貴的牌，新玩家被抓 60–73%，愛吹牛的老玩家幾乎 100%。現在電腦的質疑機率隨期望值在 5%–75% 之間平滑變化（放行就輸的那一手仍必定質疑）：新玩家吹大牌被抓約 50%，老玩家上限約 75%。只改電腦的判斷，規則與線上對戰不變。
+- **蓋牌宣告清單（12/5）**：付得起的牌排前面（貴的在前），標出「★ 付得起的最大牌」；付不起的排最後並寫「行程點不足（需要 N）」。按鈕不能按時，旁邊用灰色小字寫原因（例如陷阱卡不能蓋牌宣告）。
+- **桌機版資訊欄（12/5）**：自己的資訊欄在左上（自己人偶上方）、對手的在右上；場地事件與造勢晚會橫幅移到上方中間。
 - **聲音設定**：首頁「🔊 聲音設定」或對戰選單 ☰ 裡，背景音樂和音效各有開關與音量滑桿（0–100%），另有「全部靜音」（同右上 🔊）。設定存在玩家自己的瀏覽器。`tools/sound_test.py` 測試。
 - **進階特效（用到才載入）**：稀有、史詩卡是會跟著手指或手機傾斜反光的全像閃卡；勝利、抽到史詩卡、發動絕招時噴彩帶（canvas-confetti）；下雨卡與颱風場地真的下雨，跨年場地放煙火（tsParticles）；「變換人設／始終如一」兩個大絕招有全螢幕 Lottie 動畫（`tools/make_lottie.py` 產生）；拉 9 人以上的大招讓背景出現震波（PixiJS + pixi-filters）；開局「藍 VS 綠」和結算有 WebGL 轉場（gl-transitions）；回首頁用 View Transitions 淡入淡出。函式庫打包在 `site/vendor/`（`tools/vendor/build.sh`），因為 CSP 只允許自家程式；第一次用到才載入。手機開了「減少動態效果」或省流量就全部略過。`tools/fxplus_test.py` 在正式 CSP 下逐一檢查。
 - **時事卡**：依近期選戰新聞製作的限時卡，一律藍綠成對或共用，每張附資料來源、上架日與自動下架日（11/27 前全部下架）。

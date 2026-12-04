@@ -217,6 +217,7 @@ const DICT = {
   '等對手選策略…': 'Waiting for your opponent to choose…', '雙方都選好就開始。': 'The game starts once you\'ve both chosen.',
   '{icon} {name}：{text}': '{icon} {name}: {text}',
   '🎵 背景音樂：開': '🎵 Music: on', '🎵 背景音樂：關': '🎵 Music: off',
+  '★ 付得起的最大牌': '★ Biggest you can afford', '陷阱卡只能正常蓋下，不能蓋牌宣告成別張牌': 'Traps can only be set normally; they can\'t be declared as another card',
   '🔊 聲音設定': '🔊 Sound', 背景音樂: 'Music', 音效: 'Sound effects', 開: 'On', 關: 'Off',
   '全部靜音（同右上 🔊 按鈕）': 'Mute everything (same as the 🔊 button)',
   '背景音樂在對戰時播放。設定只存在這台裝置的瀏覽器。': 'Music plays during matches. These settings are saved in this browser only.',

@@ -73,6 +73,9 @@ const W = {
   future: 0.5,        // 留在手上的牌，未來價值打折
 };
 
+// 電腦質疑的機率曲線（見 respondDecision）
+export const CHALLENGE = { min: 0.05, max: 0.75, temp: 1.2 };
+
 // ── 難度（只用在對戰電腦）──────────────────────
 // ease 0＝全力；1～3 越來越手下留情：偶爾出次佳的牌、少吹牛、少質疑。
 // 由玩家的戰績自動調整（main.js 問 Jev「玩家是不是快放棄了」，程式決定升降）。
@@ -255,8 +258,11 @@ export function respondDecision(s, side, { profile = null, jevBluff = null, ease
   const evChallenge = p * (V + W.oppSupporter * nCaught + (RULES.caughtVoice + RULES.catchVoice) * W.voicePoint)
     - (1 - p) * (nWrong + RULES.honestVoice * W.voicePoint)
     - W.apPoint;
-  // 期望值相近時加一點隨機，不要被摸透
-  const noise = (rand(s) - 0.5) * 0.8;
+  // 期望值越高越常質疑，但不是「超過門檻就一定抓」：質疑機率在 5%～75% 之間平滑變化。
+  // 這樣玩家把小牌吹成大牌仍有機會過關（吹牛才有得玩），習慣吹牛的老玩家也不會變成每次必被抓。
+  // 例外：放行就輸掉這局時一定質疑。
   // 放水：要更有把握才質疑（ease 3 時差不多只在明顯吹牛時才抓）
-  return { challenge: evChallenge > noise + 1.5 * ease, p, pHist, wJev, ev: evChallenge };
+  const x = (evChallenge - 1.5 * ease) / CHALLENGE.temp;
+  const pChallenge = V >= 50 ? 1 : CHALLENGE.min + (CHALLENGE.max - CHALLENGE.min) / (1 + Math.exp(-x));
+  return { challenge: rand(s) < pChallenge, p, pHist, wJev, ev: evChallenge, pChallenge };
 }

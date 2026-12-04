@@ -1097,13 +1097,14 @@ function openCard(uid) {
       ${pttLine(c)}
     </div>
     <div class="card-actions">
-    ${why ? `<p class="small center">${why}</p>` : ''}
+    ${why ? `<p class="small center why">${why}</p>` : ''}
     <div class="btns">
       <button class="btn" id="m-cancel">${t('取消')}</button>
       <button class="btn ${me}" id="m-play" ${ok ? '' : 'disabled'}>${t('打出')}</button>
     </div>
     ${c.type !== 'trap' && isMyTurn() ? `<div class="btns"><button class="btn bluff" id="m-declare" ${canDeclareAny(game, me) ? '' : 'disabled'}>${t('🂠 蓋牌宣告…')}</button></div>
-      <p class="small center">${declareHint()}</p>` : ''}
+      <p class="small center ${canDeclareAny(game, me) ? '' : 'why'}">${declareHint()}</p>` : ''}
+    ${c.type === 'trap' && isMyTurn() ? `<p class="small center why">${t('陷阱卡只能正常蓋下，不能蓋牌宣告成別張牌')}</p>` : ''}
     </div></div>`);
   $('#m-cancel').onclick = closeModal;
   $('#m-play').onclick = () => doPlay(uid);
@@ -1122,13 +1123,23 @@ function openDeclare(uid) {
   const real = loc(game.players[me].hand.find((x) => x.uid === uid));
   if (!real) return;
   const ap = game.players[me].ap;
-  const list = declarableCards(game, me)
-    .sort((a, b) => (a.id === real.id ? -1 : b.id === real.id ? 1 : a.cost - b.cost));
+  // 排序：說實話的那張最前面，接著是付得起的（貴的在前），付不起的排最後並寫出原因
+  const costOf = (c) => cardCost(game, me, c);
+  const list = declarableCards(game, me).sort((a, b) => {
+    if (a.id === real.id || b.id === real.id) return a.id === real.id ? -1 : 1;
+    const ua = costOf(a) > ap, ub = costOf(b) > ap;
+    if (ua !== ub) return ua ? 1 : -1;
+    return ua ? costOf(a) - costOf(b) : costOf(b) - costOf(a);
+  });
+  // 推薦：付得起的牌裡最貴的那一張（不含說實話），給不知道該吹成哪張的新手
+  const top = list.find((c) => c.id !== real.id && costOf(c) <= ap && costOf(c) > costOf(real));
   const items = list.map((c) => {
-    const cost = cardCost(game, me, c);
+    const cost = costOf(c);
     const ok = canDeclare(game, me, uid, c.id);
-    return `<button class="decl-item ${c.side === 'shared' ? '' : c.side}" data-as="${c.id}" ${ok ? '' : 'disabled'}>
-      <img class="thumb" src="${art(c.id)}" alt="" loading="lazy"><span class="cost">${cost}</span><b>${c.name}${c.id === real.id ? `<em>${t('（說實話）')}</em>` : ''}</b><span>${c.short || c.text}</span></button>`;
+    const tag = c.id === real.id ? `<em>${t('（說實話）')}</em>` : top && c.id === top.id ? `<em class="rec">${t('★ 付得起的最大牌')}</em>` : '';
+    const desc = !ok && cost > ap ? `<span class="why">${t('行程點不足（需要 {n}）', { n: cost })}</span>` : `<span>${c.short || c.text}</span>`;
+    return `<button class="decl-item ${c.side === 'shared' ? '' : c.side} ${top && c.id === top.id ? 'rec' : ''}" data-as="${c.id}" ${ok ? '' : 'disabled'}>
+      <img class="thumb" src="${art(c.id)}" alt="" loading="lazy"><span class="cost">${cost}</span><b>${c.name}${tag}</b>${desc}</button>`;
   }).join('');
   openModal(`<h2>${t('蓋牌宣告')}</h2>
     <p class="small">${t('手上這張是「{name}」。要宣告成哪一張？行程點照宣告的那張付（你有 {ap} 點）。宣告後換對手。', { name: real.name, ap })}</p>

@@ -285,8 +285,9 @@ body.in-battle #footer { display: none; }
   .me-plat { left: 22%; translate: -50% 0; bottom: calc(var(--dock-h) - 3.5%); width: 40dvh; height: 7dvh; }
 
   .info { width: 320px; font-size: 13px; }
-  .info.opp { left: 3%; top: calc(56px + env(safe-area-inset-top)); }
-  .info.me { right: 3%; bottom: calc(var(--dock-h) + 12px); }
+  /* 資訊欄跟自己的人偶同一側：自己的在左上（人偶正上方），對手的在右上；場地、造勢橫幅移到上方中間（見檔尾） */
+  .info.opp { left: auto; right: 3%; top: calc(56px + env(safe-area-inset-top)); }
+  .info.me { right: auto; left: 3%; bottom: auto; top: calc(56px + env(safe-area-inset-top)); }
   .info .who { font-size: 15px; } .info .count { font-size: 20px; }
   .topbar { font-size: 15px; padding-left: 16px; padding-right: 16px; }
 
@@ -316,7 +317,7 @@ body.in-battle #footer { display: none; }
   .topbar { font-size: 12px; padding-top: 4px; padding-bottom: 4px; }
   .icon-btn { width: 30px; height: 30px; font-size: 14px; }
   .info { width: min(260px, 30vw); padding: 5px 8px; font-size: 11px; border-radius: 10px; }
-  .info.opp { top: 40px; }
+  .info.opp, .info.me { top: 40px; }
   .info .who { font-size: 12px; } .info .count { font-size: 15px; }
   .bar { height: 6px; margin-top: 2px; }
   .info .statuses { min-height: 0; }
@@ -764,3 +765,20 @@ a.btn { display: inline-flex; align-items: center; justify-content: center; text
   .card-actions .count-ring.small-ring { width: 90px; height: 90px; font-size: 34px; }
   .card-actions #m-challenge, .card-actions #m-pass { min-height: 60px; font-size: 19px; }
 }
+
+/* 桌機版：場地事件、造勢晚會橫幅放上方中間，讓出左右上角給雙方資訊欄 */
+@media (min-aspect-ratio: 4/3) and (min-width: 600px) and (min-height: 320px) {
+  .field-banner, .venue-banner { right: auto; left: 50%; translate: -50% 0; white-space: nowrap; }
+  .field-banner { top: calc(52px + env(safe-area-inset-top)); }
+  .venue-banner { top: calc(88px + env(safe-area-inset-top)); }
+}
+@media (min-aspect-ratio: 4/3) and (min-width: 600px) and (min-height: 320px) and (max-height: 640px) {
+  .field-banner { top: 38px; } .venue-banner { top: 70px; }
+}
+
+/* 按鈕灰掉的原因（灰色小字）與蓋牌宣告的推薦標記 */
+.small.why, .decl-item .why { color: #8a909b; }
+.small.why::before { content: 'ⓘ '; }
+.decl-item .why { font-size: 11px; }
+.decl-item.rec { box-shadow: 0 0 0 2px #e0a100 inset; background: #fff8e0; }
+.decl-item em.rec { color: #a86e00; font-style: normal; font-size: .82em; margin-left: 4px; }
