@@ -164,13 +164,18 @@ with sync_playwright() as p:
         cards = pg.locator("#hand .card")
         if not cards.count():
             return False
-        costs = [int((cards.nth(i).locator(".cost").inner_text() or "9").strip() or 9) for i in range(cards.count())]
-        i = costs.index(min(costs))
+        # 陷阱卡不能蓋牌宣告，挑最便宜的非陷阱卡
+        cand = [(int((cards.nth(i).locator(".cost").inner_text() or "9").strip() or 9), i) for i in range(cards.count())
+                if "t-trap" not in (cards.nth(i).get_attribute("class") or "")]
+        if not cand:
+            return False
+        i = min(cand)[1]
         bx = cards.nth(i).bounding_box()
         glide(bx["x"] + bx["width"] / 2, bx["y"] + bx["height"] / 2); pg.wait_for_timeout(400)
         pg.mouse.click(bx["x"] + bx["width"] / 2, bx["y"] + bx["height"] / 2)
         pg.wait_for_timeout(1300)
         if not (pg.is_visible("#m-declare") and pg.is_enabled("#m-declare")):
+            if pg.is_visible("#m-cancel"): click("#m-cancel", 200)
             dismiss(); return False
         click("#m-declare", 450); pg.wait_for_timeout(1300)
         opts = pg.locator(".decl-item:not([disabled])")
