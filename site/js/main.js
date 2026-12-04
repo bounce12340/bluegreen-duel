@@ -1087,7 +1087,8 @@ function openCard(uid) {
   if (!isMyTurn()) why = t('現在不是你的回合');
   else if (c.type === 'trap' && game.players[me].traps.length >= 2) why = t('最多同時蓋 2 張陷阱');
   else if (!ok) why = t('行程點不足（需要 {n}）', { n: cost });
-  openModal(`
+  // 卡圖與按鈕包成兩欄：桌機版左邊卡、右邊按鈕，不用往下捲就看得到「蓋牌宣告」
+  openModal(`<div class="card-modal">
     <div class="big-card ${c.side === 'shared' ? '' : c.side} t-${c.type} ${c.rarity} ${holoClass(c.rarity)}">
       <img class="art" src="${art(c.id)}" alt="">
       <div class="nm">${TYPE[c.type][0]} ${c.name}</div>
@@ -1095,13 +1096,15 @@ function openCard(uid) {
       <div class="tx">${c.text}</div>
       ${pttLine(c)}
     </div>
+    <div class="card-actions">
     ${why ? `<p class="small center">${why}</p>` : ''}
     <div class="btns">
       <button class="btn" id="m-cancel">${t('取消')}</button>
       <button class="btn ${me}" id="m-play" ${ok ? '' : 'disabled'}>${t('打出')}</button>
     </div>
     ${c.type !== 'trap' && isMyTurn() ? `<div class="btns"><button class="btn bluff" id="m-declare" ${canDeclareAny(game, me) ? '' : 'disabled'}>${t('🂠 蓋牌宣告…')}</button></div>
-      <p class="small center">${declareHint()}</p>` : ''}`);
+      <p class="small center">${declareHint()}</p>` : ''}
+    </div></div>`);
   $('#m-cancel').onclick = closeModal;
   $('#m-play').onclick = () => doPlay(uid);
   if ($('#m-declare')) $('#m-declare').onclick = () => openDeclare(uid);
