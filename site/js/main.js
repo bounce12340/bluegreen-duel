@@ -1265,18 +1265,20 @@ function askChallenge(deadlineAt) {
       closeModal();
       resolve(v);
     };
-    openModal(`<h2>${t('對手蓋牌宣告')}</h2>
+    // 桌機版同樣左右兩欄：左邊宣告的卡、右邊倒數和「放行／質疑」，不用往下捲
+    openModal(`<h2>${t('對手蓋牌宣告')}</h2><div class="card-modal">
       <div class="big-card ${as.side === 'shared' ? '' : as.side} facedown">
         <div class="art-box"><img class="art" src="${art(as.id)}" alt=""><span class="stamp">${t('宣告')}</span></div>
         <div class="nm">${as.name}</div>
         <div class="meta">${t('{type}卡・行程點 {cost}', { type: t(TYPE[as.type][1]), cost: as.cost })}</div><div class="tx">${as.text}</div>
       </div>
+      <div class="card-actions">
       <div class="count-ring small-ring" id="m-rcount">${RULES.respondSeconds}</div>
       <p class="small center">${t('質疑要付出：你下回合行程點 -1。<br>抓到吹牛 → 對手 -{b} 人、聲量 -{v}、效果作廢；猜錯 → 你 -{w} 人。', { b: RULES.bluffPenalty, v: RULES.caughtVoice, w: RULES.wrongChallenge })}</p>
       <div class="btns">
         <button class="btn" id="m-pass">${t('放行')}</button>
         <button class="btn danger" id="m-challenge">${t('🔍 質疑！')}</button>
-      </div>`, { locked: true });
+      </div></div></div>`, { locked: true });
     $('#m-pass').onclick = () => finish(false);
     $('#m-challenge').onclick = () => finish(true);
     const tick = () => {
@@ -1538,12 +1540,12 @@ function openAlbum(fromMenu = false, tab = 'ach') {
 }
 function galleryCard(id, fromMenu) {
   const c = CARD_BY_ID[id];
-  openModal(`<div class="big-card ${c.side === 'shared' ? '' : c.side} t-${c.type} ${c.rarity} ${holoClass(c.rarity)}">
+  openModal(`<div class="card-modal"><div class="big-card ${c.side === 'shared' ? '' : c.side} t-${c.type} ${c.rarity} ${holoClass(c.rarity)}">
       <img class="art" src="${art(c.id)}" alt="">
       <div class="nm">${TYPE[c.type][0]} ${esc(c.name)}</div>
       <div class="meta">${t('{type}卡・{rar}・行程點 {cost}', { type: t(TYPE[c.type][1]), rar: t(RAR_NAME[c.rarity]), cost: c.cost })}${c.combo ? `・🔗${COMBO_INFO[c.combo].name}` : ''}</div>
       <div class="tx">${esc(c.text)}</div>${pttLine(c)}</div>
-    <div class="btns"><button class="btn primary" id="m-ok">${t('返回')}</button></div>`, { pause: true });
+    <div class="card-actions"><div class="btns"><button class="btn primary" id="m-ok">${t('返回')}</button></div></div></div>`, { pause: true });
   $('#m-ok').onclick = () => openAlbum(fromMenu, 'cards');
 }
 

@@ -760,3 +760,7 @@ a.btn { display: inline-flex; align-items: center; justify-content: center; text
   .decl-item { min-height: 0; padding-top: 4px; padding-bottom: 4px; }
   .decl-item .thumb { width: 44px; height: 33px; }
 }
+@media (min-aspect-ratio: 4/3) and (min-width: 600px) and (min-height: 320px) {
+  .card-actions .count-ring.small-ring { width: 90px; height: 90px; font-size: 34px; }
+  .card-actions #m-challenge, .card-actions #m-pass { min-height: 60px; font-size: 19px; }
+}
