@@ -29,7 +29,7 @@ try:
     print("T1", wait_my_turn(pg), coach(pg)[:50]); pg.screenshot(path=f"{OUT}/2tut_play.png")
     play_card(pg, ".card.coach-target")
     r=wait_my_turn(pg); print("T2", r, coach(pg)[:50]); pg.screenshot(path=f"{OUT}/3tut_combo.png")
-    play_card(pg, ".card.coach-target"); pg.wait_for_timeout(2500)
+    play_card(pg, ".card.coach-target"); wait_my_turn(pg)
     print("after magic, combo-ready cards:", pg.locator(".card.combo-ready").count())
     pg.screenshot(path=f"{OUT}/3b_comboready.png")
     play_card(pg, ".card.coach-target"); pg.wait_for_timeout(2000); pg.screenshot(path=f"{OUT}/4tut_combo_done.png"); print("coach:", coach(pg)[:40])

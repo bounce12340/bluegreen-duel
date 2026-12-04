@@ -415,6 +415,7 @@ function pulse(side, cls) {
   else oppReact(cls === 'hit' ? 'hurt' : cls === 'joy' ? 'happy' : 'happy');
 }
 
+const toastMsg = (...a) => toast(...a);
 function toast(msg, side, big = false) {
   const el = document.createElement('div');
   el.className = `toast ${side || ''} ${big ? 'big' : ''}`;
@@ -458,17 +459,27 @@ function castFor(ev) {
       ? { side: other(ev.side), card: C[ev.actualId], label: t('抓到吹牛！宣告「{name}」其實是', { name: nameEN(ev.name) }), bad: true }
       : { side: other(ev.side), card: C[ev.asId], label: t('質疑失敗！是真的') };
   }
-  if (ev.type === 'ult') return { side: ev.side, ult: nameEN(ev.name), label: t(ev.side === me ? '你的大絕招' : '對手的大絕招') };
+  if (ev.type === 'ult') {
+    const u = (ULTS[ev.side] || []).find((x) => x.id === ev.ult);
+    return { side: ev.side, ult: nameEN(ev.name), ultText: u ? tr(u.text) : '', label: t(ev.side === me ? '你的大絕招' : '對手的大絕招') };
+  }
   if (ev.type === 'venue' && VENUE_BY_ID[ev.id]) return { side: opp, venue: VENUE_BY_ID[ev.id], label: t('場地事件') };
   return null;
 }
 
+// 回合交換或另一張展示牌出現前，這張牌帶來的事件都算它的「結果」
+const GROUP_STOP = new Set(['turnEnd', 'turnStart', 'gameOver', 'venueEnd', 'policies', 'declare']);
 async function animateEvents(events) {
   let casted = false;
-  for (const ev of events) {
+  for (let i = 0; i < events.length; i++) {
+    const ev = events[i];
     const c = castFor(ev);
     if (c) {
-      if (casted) await sleep(900); // 上一張的效果看得到，再展示下一張
+      const group = [];
+      // 場地事件本身沒有立即效果，後面接的是回合開始的自動拉票等，不算它的結果
+      if (ev.type !== 'venue') for (let j = i + 1; j < events.length && !castFor(events[j]) && !GROUP_STOP.has(events[j].type); j++) group.push(events[j]);
+      c.chips = resultChips(ev, group);
+      if (casted) await sleep(700); // 上一張的效果看得到，再展示下一張
       holdBoard = true;
       await showCast(c);
       holdBoard = false;
@@ -477,8 +488,63 @@ async function animateEvents(events) {
     }
     fxEvent(ev); // 卡牌收起後立刻播效果：浮動數字、震動、表情
   }
-  if (casted) await sleep(700);
+  if (casted) await sleep(500);
 }
+
+// ── 結果條：展示牌下方直接寫「誰 +幾人、誰 -幾人、誰中了什麼狀態」，一眼看懂這張牌做了什麼 ──
+// 已經寫在結果條上的事件會標記 shown，fxEvent 就不再另外跳提示，避免畫面同時出現好幾行字
+function resultChips(head, group) {
+  const sup = { blue: 0, green: 0 }, voice = { blue: 0, green: 0 };
+  const extra = [];   // [文字, 對我方好不好：'good'|'bad'|'']
+  const cardFx = (side, id) => {
+    const card = CARD_BY_ID[id];
+    if (!card || !card.fx) return;
+    if (group.some((e) => e.type === 'miss' || e.type === 'reflect')) return;
+    if (card.fx.voice) voice[side] += card.fx.voice;
+    if (card.fx.draw) extra.push([t('{who}抽 {n} 張', { who: whoShort(side), n: card.fx.draw }), side === me ? 'good' : 'bad']);
+    if (card.fx.ap) extra.push([t('{who}行程點 +{n}', { who: whoShort(side), n: card.fx.ap }), side === me ? 'good' : 'bad']);
+  };
+  if (head.type === 'play' && !head.hidden) cardFx(head.side, head.card);
+  if (head.type === 'pass') cardFx(other(head.side), head.asId);
+  if (head.type === 'challenge') {
+    const liar = other(head.side);
+    if (head.caught) { sup[liar] -= head.n || 0; voice[liar] -= RULES.caughtVoice; voice[head.side] += RULES.catchVoice; }
+    else { sup[head.side] -= head.n || 0; voice[liar] += RULES.honestVoice; cardFx(liar, head.asId); }
+  }
+  if (head.type === 'challenge' || head.type === 'ult') head.shown = true; // 展示牌已經寫清楚，不再跳提示
+  for (const e of group) {
+    const o = other(e.side);
+    switch (e.type) {
+      case 'pull': sup[e.side] += e.n; e.shown = true; break;
+      case 'poach': sup[e.side] += e.n; sup[o] -= e.n; e.shown = true; break;
+      case 'encircle': sup[e.side] -= e.n; sup[o] += e.n; e.shown = true; break;
+      case 'combo': voice[e.side] += COMBO_BONUS.voice; extra.push([t('{who}連擊！', { who: whoShort(e.side) }), e.side === me ? 'good' : 'bad']); e.shown = true; break;
+      case 'status': {
+        const si = STATUS_INFO[e.status];
+        if (!si) break;
+        const good = si.bad ? e.side !== me : e.side === me;
+        extra.push([t('{who}：{icon}{name}', { who: whoShort(e.side), icon: si.icon, name: si.name }), good ? 'good' : 'bad']); e.shown = true; break;
+      }
+      case 'summon': extra.push([t('{who}召喚「{name}」', { who: whoShort(e.side), name: nameEN(e.name) }), e.side === me ? 'good' : 'bad']); e.shown = true; break;
+      case 'field': extra.push([t('🎪 造勢晚會開始'), e.side === me ? 'good' : 'bad']); e.shown = true; break;
+      case 'miss': extra.push([t('{who}打歪了', { who: whoShort(e.side) }), e.side === me ? 'bad' : 'good']); e.shown = true; break;
+      case 'reflect': extra.push([t('攻擊轉向！'), e.side === me ? 'good' : 'bad']); e.shown = true; break;
+      case 'trap': extra.push([tr(e.msg), e.side === me ? 'good' : 'bad']); e.shown = true; break;
+      case 'setTrap': e.shown = true; break; // 展示牌標題已經寫「蓋了一張陷阱」
+      default: break;
+    }
+  }
+  const chips = [];
+  for (const side of [me, opp]) {
+    if (sup[side]) chips.push({ text: t('{who} {sign}{n} 人', { who: whoShort(side), sign: sup[side] > 0 ? '+' : '−', n: Math.abs(sup[side]) }), kind: (sup[side] > 0) === (side === me) ? 'good' : 'bad', side, big: true });
+  }
+  for (const side of [me, opp]) {
+    if (voice[side]) chips.push({ text: t('{who}聲量 {sign}{n}', { who: whoShort(side), sign: voice[side] > 0 ? '+' : '−', n: Math.abs(voice[side]) }), kind: (voice[side] > 0) === (side === me) ? 'good' : 'bad', side });
+  }
+  for (const [text, kind] of extra) chips.push({ text, kind });
+  return chips;
+}
+const whoShort = (side) => (EN ? (side === me ? 'You' : 'Opponent') : (side === me ? '你' : '對手'));
 
 // 卡牌放大展示，可點一下跳過
 function showCast(c) {
@@ -488,10 +554,13 @@ function showCast(c) {
     let body;
     if (c.facedown) body = `<div class="cast-card facedown ${c.side}"><div class="back">🂠</div><div class="nm">？？？</div></div>`;
     else if (c.venue) body = `<div class="cast-card venue-card"><div class="venue-ico">${c.venue.icon}</div><div class="nm">${esc(c.venue.name)}</div><div class="tx">${esc(c.venue.text)}</div><div class="small">${t('持續 3 回合・雙方都受影響')}</div></div>`;
-    else if (c.ult) body = `<div class="cast-card ult ${c.side}"><img class="mascot-art" src="assets/${c.side}_win.webp" alt=""><div class="nm">${c.ult}</div></div>`;
+    else if (c.ult) body = `<div class="cast-card ult ${c.side}"><img class="mascot-art" src="assets/${c.side}_win.webp" alt=""><div class="nm">${c.ult}</div>${c.ultText ? `<div class="tx">${esc(c.ultText)}</div>` : ''}</div>`;
     else body = `<div class="cast-card ${sideCls} t-${c.card.type} ${c.card.rarity} ${holoClass(c.card.rarity)}"><img class="art" src="${art(c.card.id)}" alt="">
       <div class="nm">${c.card.name}</div><div class="tx">${c.card.text}</div>${pttLine(c.card)}</div>`;
-    box.innerHTML = `<div class="cast-label ${c.bad ? 'bad' : ''} ${c.side}">${c.label}</div>${body}`;
+    const chips = (c.chips || []).length
+      ? `<div class="cast-result">${c.chips.map((x, k) => `<span class="rchip ${x.kind} ${x.big ? 'big' : ''}" style="animation-delay:${0.35 + k * 0.12}s">${esc(x.text)}</span>`).join('')}</div>`
+      : '';
+    box.innerHTML = `<div class="cast-label ${c.bad ? 'bad' : ''} ${c.side}">${c.label}</div>${body}${chips}`;
     box.className = `cast-${c.side === me ? 'me' : 'opp'}`;
     sfx.card();
     let done = false;
@@ -503,7 +572,7 @@ function showCast(c) {
     };
     castSkip = finish;
     box.onclick = finish;
-    setTimeout(finish, 1500);
+    setTimeout(finish, (c.chips || []).length ? 2000 : 1500);  // 有結果條就多停一下，讓人看完
   });
 }
 
@@ -656,6 +725,7 @@ function initTaps() {
 }
 
 // 群眾推文泡泡：從群眾裡冒出來往上飄，同時最多 2 則
+const chatterMsg = (k) => chatter(k);
 function chatter(kind) {
   const line = pickChatter(kind);
   if (!line) return;
@@ -706,6 +776,9 @@ function shake() {
 function fxEvent(ev) {
   {
     const who = t(ev.side === me ? '我方' : '對手');
+    // 已寫在展示牌結果條上的事件：只留音效、浮動數字、表情，不再跳文字提示與群眾泡泡
+    const toast = ev.shown ? () => {} : toastMsg;
+    const chatter = ev.shown ? () => {} : chatterMsg;
     playFx(ev, { me, opp, card: (id) => CARD_BY_ID[id] });
     switch (ev.type) {
       case 'play': break; // 已在展示卡牌時處理
@@ -852,6 +925,8 @@ function updateTimer() {
 function turnBanner(title, sub, side, small = false) {
   const old = $('#turn-banner');
   if (old) old.remove();
+  // 換回合時收掉上一回合還在飄的提示和群眾泡泡，避免跟橫幅疊在一起
+  for (const el of [...$('#toasts').children, ...$('#floats').querySelectorAll('.bubble')]) { el.classList.add('fade-out'); setTimeout(() => el.remove(), 220); }
   const b = document.createElement('div');
   b.id = 'turn-banner';
   b.className = `${side} ${small ? 'small' : ''}`;
