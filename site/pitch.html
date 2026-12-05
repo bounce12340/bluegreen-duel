@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>藍綠攻防戰｜OPEN LAB 2026 決賽</title><style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#0f1728;overflow:hidden;font-family:"PingFang TC","Microsoft JhengHei","Noto Sans CJK TC","Noto Sans TC",system-ui,sans-serif;color:#1b2740}
+.deck{position:fixed;inset:0;display:grid;place-items:center}
+/* 固定 16:9 舞台，依視窗等比縮放（--u = 舞台寬度的 1%） */
+.stage{--u:min(1vw,1.7778vh);width:calc(var(--u)*100);height:calc(var(--u)*56.25);position:relative;overflow:hidden;background:#fffdf8}
+.slide{position:absolute;inset:0;display:none;padding:calc(var(--u)*4) calc(var(--u)*5)}
+.slide.on{display:block}
+.pg{position:absolute;right:calc(var(--u)*2);bottom:calc(var(--u)*1.4);font-size:calc(var(--u)*1.1);color:#9aa3b2;font-weight:700}
+.blue{color:#2f6fd6}.green{color:#1f9a55}
+/* 1 */
+.s1{background:linear-gradient(100deg,#e9f1ff 0 50%,#e6f7ec 50% 100%)}
+.s1 h1{font-size:calc(var(--u)*9.4);font-weight:900;letter-spacing:.04em;text-align:center;line-height:1.1;margin-top:calc(var(--u)*1)}
+.s1 .tag{font-size:calc(var(--u)*3.5);font-weight:800;text-align:center;margin-top:calc(var(--u)*1.2)}
+.s1 .tag b{background:linear-gradient(transparent 62%,#ffe27a 62%)}
+.s1 .row{display:flex;align-items:flex-end;justify-content:center;gap:calc(var(--u)*2.5);margin-top:calc(var(--u)*2.2)}
+.s1 .mas{height:calc(var(--u)*22)}
+.s1 .shot{width:calc(var(--u)*39);border-radius:calc(var(--u)*1.2);box-shadow:0 calc(var(--u)*.8) calc(var(--u)*2.4) rgba(20,30,60,.28);border:calc(var(--u)*.35) solid #fff}
+.s1 .facts{display:flex;justify-content:center;gap:calc(var(--u)*1.4);margin-top:calc(var(--u)*2.4)}
+.chip{font-size:calc(var(--u)*1.9);font-weight:800;background:#fff;border-radius:999px;padding:calc(var(--u)*.7) calc(var(--u)*1.8);box-shadow:0 calc(var(--u)*.2) calc(var(--u)*.8) rgba(20,30,60,.12)}
+.s1 .who{position:absolute;left:calc(var(--u)*5);bottom:calc(var(--u)*1.6);font-size:calc(var(--u)*1.5);font-weight:700;color:#55607a}
+/* 2 */
+.s2 h2{font-size:calc(var(--u)*4.6);font-weight:900}
+.s2 .cols{display:grid;grid-template-columns:1fr 1.05fr 1.4fr;gap:calc(var(--u)*1.8);margin-top:calc(var(--u)*2.4)}
+.role{border-radius:calc(var(--u)*1.4);padding:calc(var(--u)*2) calc(var(--u)*2.2);background:#f1f4fa}
+.role .n{font-size:calc(var(--u)*1.7);font-weight:900;color:#7a859c}
+.role h3{font-size:calc(var(--u)*3.4);font-weight:900;margin:calc(var(--u)*.3) 0 calc(var(--u)*.9)}
+.role .tool{display:inline-block;white-space:nowrap;font-size:calc(var(--u)*1.6);font-weight:800;color:#fff;background:#1b2740;border-radius:calc(var(--u)*.6);padding:calc(var(--u)*.3) calc(var(--u)*1)}
+.role p,.role li{font-size:calc(var(--u)*2);font-weight:700;line-height:1.5;margin-top:calc(var(--u)*.9);list-style:none}
+.role.hi{background:#1b2740;color:#fff}
+.role.hi .n{color:#ffd23f}.role.hi .tool{background:#ffd23f;color:#1b2740}
+.role.hi ul{display:grid;grid-template-columns:1fr 1fr;column-gap:calc(var(--u)*1.2);margin-top:calc(var(--u)*.6)}
+.role.hi li{margin-top:calc(var(--u)*.7);font-size:calc(var(--u)*1.85);white-space:nowrap}
+.role.hi li::before{content:"✓ ";color:#ffd23f}
+.motto{margin-top:calc(var(--u)*2.6);font-size:calc(var(--u)*3.3);font-weight:900;text-align:center}
+.motto b{background:linear-gradient(transparent 62%,#ffe27a 62%)}
+.rules{display:flex;justify-content:center;gap:calc(var(--u)*1.2);margin-top:calc(var(--u)*1.8)}
+.rules .lab{font-size:calc(var(--u)*1.9);font-weight:900;align-self:center;color:#55607a}
+.rules .chip{background:#fdeceb;color:#a8261c;box-shadow:none}
+/* 3 */
+.s3{background:linear-gradient(100deg,#e9f1ff 0 50%,#e6f7ec 50% 100%);display:none}
+.s3.on{display:grid;grid-template-columns:1.1fr 1fr;align-items:center;gap:calc(var(--u)*3)}
+.s3 h2{font-size:calc(var(--u)*7.4);font-weight:900;line-height:1.15}
+.s3 .big{font-size:calc(var(--u)*3.6);font-weight:900;margin-top:calc(var(--u)*2)}
+.s3 .sub{font-size:calc(var(--u)*2.2);font-weight:700;color:#55607a;margin-top:calc(var(--u)*1)}
+.s3 .url{font-size:calc(var(--u)*2.9);font-weight:900;color:#2f6fd6;margin-top:calc(var(--u)*2)}
+.s3 .note{font-size:calc(var(--u)*1.35);color:#7a859c;margin-top:calc(var(--u)*2.6);font-weight:700}
+.s3 .qr{width:calc(var(--u)*36);height:calc(var(--u)*36);border-radius:calc(var(--u)*1.6);background:#fff;padding:calc(var(--u)*1.2);box-shadow:0 calc(var(--u)*.8) calc(var(--u)*2.6) rgba(20,30,60,.25);justify-self:center;image-rendering:pixelated}
+</style></head>
+<body><div class="deck"><div class="stage">
+
+<section class="slide s1 on">
+  <h1><span class="blue">藍</span><span class="green">綠</span>攻防戰</h1>
+  <p class="tag">把吵架變成<b>兩邊都笑得出來</b>的遊戲</p>
+  <div class="row">
+    <img class="mas" src="assets/blue_win.webp" alt="">
+    <img class="shot" src="assets/promo/pitch_board.webp" alt="遊戲畫面">
+    <img class="mas" src="assets/green_win.webp" alt="">
+  </div>
+  <div class="facts"><span class="chip">1 對 1 政治諷刺卡牌</span><span class="chip">搶 100 位中間選民</span><span class="chip">兩邊牌組成對・不表態</span></div>
+  <div class="who">Josh Tsai 蔡忠栩｜本業：藥品法規，不是工程師</div>
+  <div class="pg">1 / 3</div>
+</section>
+
+<section class="slide s2">
+  <h2>AI 在這個作品裡的三種角色</h2>
+  <div class="cols">
+    <div class="role"><div class="n">角色 1</div><h3>工程師</h3><span class="tool">Claude Code</span>
+      <p>全部程式用對話寫成</p><p>10/26 上線，更新至今</p></div>
+    <div class="role"><div class="n">角色 2</div><h3>美術與音效</h3><span class="tool">Higgsfield</span> <span class="tool">ElevenLabs</span>
+      <p>原創 Q 版人偶、卡圖</p><p>背景音樂、群眾音效</p></div>
+    <div class="role hi"><div class="n">角色 3</div><h3>遊戲裡的判斷</h3><span class="tool">Jev × 8 個地方</span>
+      <ul><li>讀你有沒有吹牛</li><li>自動調整難度</li><li>審核暱稱</li><li>抓機器人</li><li>上線前檢查卡牌</li><li>比較藍綠被酸程度</li></ul></div>
+  </div>
+  <p class="motto">「<b>AI 負責判斷，程式負責決定</b>」 AI 出錯，遊戲也不會壞</p>
+  <div class="rules"><span class="lab">上線前 AI 把關：</span><span class="chip">不替真人捏造發言</span><span class="chip">不嘲笑外表、家人、健康</span><span class="chip">不拉票、不放民調</span></div>
+  <div class="pg">2 / 3</div>
+</section>
+
+<section class="slide s3">
+  <div>
+    <h2><span class="blue">藍</span><span class="green">綠</span>攻防戰</h2>
+    <p class="big">掃 QR Code，現在就能玩</p>
+    <p class="sub">免下載・免註冊・手機直接開</p>
+    <p class="url">bluegreen-duel.pages.dev</p>
+    <p class="note">政治諷刺娛樂，非任何候選人、政黨或競選團隊製作</p>
+  </div>
+  <img class="qr" src="data:image/png;base64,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" alt="QR Code">
+  <div class="pg">3 / 3</div>
+</section>
+
+</div></div><script src="js/pitch.js"></script></body></html>
