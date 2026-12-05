@@ -89,34 +89,81 @@ def frame_at(t):
 
 
 TAG = tag()
+
+
+def smooth(x):
+    x = max(0.0, min(1.0, x))
+    return x * x * (3 - 2 * x)
+
+
+def zoom_at(keys, rel):
+    """keys：[[秒, 倍率, 中心x(0-1), 中心y(0-1)], ...]，關鍵格之間平滑過渡"""
+    if not keys:
+        return 1.0, 0.5, 0.5
+    if rel <= keys[0][0]:
+        return tuple(keys[0][1:])
+    for k0, k1 in zip(keys, keys[1:]):
+        if rel <= k1[0]:
+            u = smooth((rel - k0[0]) / max(1e-6, k1[0] - k0[0]))
+            return tuple(k0[i] + (k1[i] - k0[i]) * u for i in (1, 2, 3))
+    return tuple(keys[-1][1:])
+
+
+def view(src_img, z, cx, cy):
+    if z <= 1.001:
+        return src_img if src_img.size == (W, H) else src_img.resize((W, H), Image.LANCZOS)
+    sw, sh = src_img.size
+    cw, ch = sw / z, sh / z
+    x0 = min(max(cx * sw - cw / 2, 0), sw - cw)
+    y0 = min(max(cy * sh - ch / 2, 0), sh - ch)
+    return src_img.resize((W, H), Image.LANCZOS, box=(x0, y0, x0 + cw, y0 + ch))
+
+
+def with_alpha(ov, a):
+    if a >= 0.999:
+        return ov
+    o = ov.copy()
+    o.putalpha(o.getchannel("A").point(lambda v: int(v * a)))
+    return o
+
+
+# 每段：from/to＝原始錄影的秒數；dur＝輸出長度（比原片段長時最後一格停住）；
+# xin＝從上一段最後一格溶接進來的秒數（原始錄影連續的兩段自動不溶接）；zoom＝鏡頭推近的關鍵格
 n = 0
-cache = {}
-for seg in segs:
+prev_last = None   # 上一段的最後一格（已含字幕以外的畫面），溶接用
+prev_to = None
+SUBFADE = 0.18
+for si, seg in enumerate(segs):
     span = seg["to"] - seg["from"]
-    dur = seg.get("dur", span)  # dur 比原片段長時，最後一格停住（配合旁白長度）
+    dur = seg.get("dur", span)
+    contiguous = prev_to is not None and abs(seg["from"] - prev_to) < 0.05
+    xin = 0 if contiguous else seg.get("xin", 0.35)
     overlays = [(a, b, pill(txt, pos)) for a, b, txt, pos in seg.get("subs", [])]
+    src_path, src_img = None, None
+    frame = None
     for k in range(int(round(dur * FPS))):
         rel = k / FPS
-        src = frame_at(seg["from"] + min(rel, span))
-        if src not in cache:
-            cache.clear()
-            cache[src] = Image.open(src).convert("RGB").resize((W, H), Image.LANCZOS)
-        im = cache[src].copy().convert("RGBA")
-        # 段落開頭、結尾各 0.25 秒淡入淡出（黑）
+        p_ = frame_at(seg["from"] + min(rel, span))
+        if p_ != src_path:
+            src_path, src_img = p_, Image.open(p_).convert("RGB")
+        z, cx, cy = zoom_at(seg.get("zoom"), rel)
+        frame = view(src_img, z, cx, cy)
+        im = frame
+        if xin and rel < xin:
+            base = prev_last if prev_last is not None else Image.new("RGB", (W, H), (0, 0, 0))
+            im = Image.blend(base, frame, smooth(rel / xin))
+        im = im.convert("RGBA")
         for a, b, ov in overlays:
             if a <= rel < b:
-                im.alpha_composite(ov)
+                im.alpha_composite(with_alpha(ov, min(1, (rel - a) / SUBFADE, (b - rel) / SUBFADE)))
         im.alpha_composite(TAG)
-        fade = min(1, rel / 0.25 if seg.get('fin', True) else 1, (dur - rel) / 0.25 if seg.get('fout', True) else 1)
-        if fade < 1:
-            im = Image.blend(Image.new("RGBA", (W, H), (0, 0, 0, 255)), im, max(0, fade))
         im.convert("RGB").save(os.path.join(tmp, f"{n:06d}.jpg"), quality=93)
         n += 1
+    prev_last, prev_to = frame, seg["to"]
 
 card = end_card(frame_at(segs[0]["from"]))
 for k in range(int(5 * FPS)):
-    fade = min(1, k / (0.4 * FPS))
-    im = Image.blend(Image.new("RGB", (W, H), (0, 0, 0)), card, fade)
+    im = Image.blend(prev_last, card, smooth(k / (0.5 * FPS)))
     im.save(os.path.join(tmp, f"{n:06d}.jpg"), quality=93)
     n += 1
 
