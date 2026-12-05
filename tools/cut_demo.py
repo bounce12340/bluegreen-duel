@@ -92,11 +92,12 @@ TAG = tag()
 n = 0
 cache = {}
 for seg in segs:
-    dur = seg["to"] - seg["from"]
+    span = seg["to"] - seg["from"]
+    dur = seg.get("dur", span)  # dur 比原片段長時，最後一格停住（配合旁白長度）
     overlays = [(a, b, pill(txt, pos)) for a, b, txt, pos in seg.get("subs", [])]
     for k in range(int(round(dur * FPS))):
         rel = k / FPS
-        src = frame_at(seg["from"] + rel)
+        src = frame_at(seg["from"] + min(rel, span))
         if src not in cache:
             cache.clear()
             cache[src] = Image.open(src).convert("RGB").resize((W, H), Image.LANCZOS)
@@ -106,7 +107,7 @@ for seg in segs:
             if a <= rel < b:
                 im.alpha_composite(ov)
         im.alpha_composite(TAG)
-        fade = min(1, rel / 0.25, (dur - rel) / 0.25)
+        fade = min(1, rel / 0.25 if seg.get('fin', True) else 1, (dur - rel) / 0.25 if seg.get('fout', True) else 1)
         if fade < 1:
             im = Image.blend(Image.new("RGBA", (W, H), (0, 0, 0, 255)), im, max(0, fade))
         im.convert("RGB").save(os.path.join(tmp, f"{n:06d}.jpg"), quality=93)
